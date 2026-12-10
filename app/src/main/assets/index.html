@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Worthwatch</title>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="config.js"></script>
+<script>
+/* TV or phone? The Android shell says if it's a TV; otherwise a narrow or portrait screen gets the phone layout. */
+(function(){function m(){var tv=false;try{tv=!!(window.Android&&Android.isTv&&Android.isTv())}catch(e){}
+document.documentElement.classList.toggle('phone',!tv&&(innerWidth<900||innerHeight>innerWidth))}m();addEventListener('resize',m)})();
+</script>
+<style>
+/* Streaming blue: deep navy, one sunny accent for focus and primary actions. 10-foot UI, D-pad first. */
+:root{--bg:#06112a;--bg2:#0b1c42;--card:#132a5c;--ink:#eef3ff;--mute:#9fb0d6;--acc:#ffd23f;--ad:#ff6b5e;--line:#ffffff1f}
+*{box-sizing:border-box;min-width:0}
+html{font-size:clamp(12px,1.45vw,40px)}
+body{margin:0;height:100vh;overflow:hidden;background:radial-gradient(60vw 50vh at 0 0,#16306b,#0000 70%),var(--bg);color:var(--ink);font:1rem/1.4 Lexend,"Segoe UI",Roboto,sans-serif}
+button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0}
+:focus{outline:none}
+.btn{display:inline-flex;align-items:center;gap:.5rem;border-radius:.8rem;padding:.7rem 1.2rem;font-weight:600;background:#ffffff1a;transition:transform .15s,background .15s}
+.btn.pri{background:var(--acc);color:#141000;font-weight:800}
+.btn[aria-pressed=true]{background:#ffd23f33;color:var(--acc)}
+.btn:focus,.chip:focus,.tab:focus,.icon:focus,input:focus{box-shadow:0 0 0 .2rem #fff,0 0 1.6rem #ffd23f88;transform:scale(1.06)}
+.btn svg,.icon svg{width:1.2rem;height:1.2rem;flex:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* top nav */
+.nav{position:absolute;top:0;left:0;right:0;z-index:3;display:flex;align-items:center;gap:1.6rem;padding:3.2vh 3.4vw 0}
+.logo{font-weight:800;font-size:1.6rem;letter-spacing:-.02em;display:flex;align-items:center;gap:.5rem}.mk{width:2.4rem;height:2.2rem;flex:none}.panel h1 .mk{width:3rem;height:2.7rem;vertical-align:-.45rem;margin-left:.3rem}.logo b{color:var(--acc)}
+.tabs{display:flex;gap:.3rem}
+.tab{padding:.45rem .9rem;border-radius:99px;color:var(--mute);font-weight:600;transition:transform .15s}
+.tab[aria-selected=true]{color:var(--ink);background:#ffffff1a}
+.navr{margin-left:auto;display:flex;gap:.5rem;align-items:center}
+.icon{width:2.6rem;height:2.6rem;border-radius:50%;display:grid;place-items:center;background:#ffffff14;transition:transform .15s}
+.lenb{padding:.5rem .9rem;border-radius:99px;background:#ffffff14;font-weight:600;white-space:nowrap;transition:transform .15s}
+.lenb:focus{box-shadow:0 0 0 .2rem #fff;transform:scale(1.06)}
+
+/* hero */
+.hero{position:relative;height:60vh;overflow:hidden}
+.bd{position:absolute;right:0;top:0;width:66%;height:100%;object-fit:cover;opacity:0;transition:opacity .5s}
+.bd.on{opacity:1}
+.shade{position:absolute;inset:0;background:linear-gradient(90deg,var(--bg) 30%,#06112acc 48%,#06112a00 75%),linear-gradient(0deg,var(--bg) 0%,#06112a00 40%)}
+.hc{position:absolute;left:3.4vw;bottom:3vh;width:46%;z-index:2}
+.eyebrow{display:flex;gap:.5rem;align-items:center;color:var(--acc);font-weight:600;font-size:.85rem}
+.adtag{background:#00000099;color:#dfe6f7;font-weight:600;font-size:.58rem;border-radius:.25rem;padding:.05rem .32rem;line-height:1.5}
+.eyebrow .adtag{background:#ffffff1a;color:var(--mute)}
+.hc h1{font-size:2.15rem;line-height:1.1;margin:.4rem 0 .5rem;font-weight:800;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.meta{color:var(--mute);font-size:.95rem;display:flex;gap:.9rem;flex-wrap:wrap}
+.meta b{color:var(--ink);font-weight:600}
+.adnote{display:none}
+.acts{display:flex;gap:.6rem;margin-top:1.1rem;flex-wrap:wrap}
+.msg{color:var(--mute);margin-top:.8rem;font-size:.9rem;min-height:1.2em}
+
+/* shelf */
+.shelf{padding:0 0 0 3.4vw;height:40vh}
+.shelf h2{font-size:1.15rem;font-weight:600;margin:0 0 .7rem}
+.row{display:flex;gap:1.1vw;overflow-x:auto;scrollbar-width:none;padding:.6rem 3.4vw .6rem .3rem;scroll-padding-left:.3rem}
+.row::-webkit-scrollbar{display:none}
+.card{flex:0 0 15.2vw;text-align:left;transition:transform .18s}
+.card .p{position:relative;aspect-ratio:16/9;border-radius:.7rem;overflow:hidden;background:var(--card)}
+.card .p img{width:100%;height:100%;object-fit:cover;display:block}
+.card .p i{position:absolute;right:.35rem;bottom:.35rem;background:#000c;border-radius:.3rem;padding:0 .35rem;font:600 .7rem/1.5 Lexend,sans-serif;font-style:normal}
+.card .p .adtag{position:absolute;left:.35rem;top:.35rem}
+.card .t{font-weight:600;font-size:.82rem;margin-top:.45rem;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card .c{color:var(--mute);font-size:.72rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card:focus{transform:scale(1.08)}
+.card:focus .p{box-shadow:0 0 0 .2rem #fff,0 .8rem 2rem -.6rem #ffd23f99}
+.card.sk .p{background:linear-gradient(110deg,#132a5c 30%,#1d3a78 50%,#132a5c 70%);background-size:250% 100%;animation:sh 1.3s linear infinite}
+@keyframes sh{to{background-position:-150% 0}}
+/* ---------- phone layout ---------- */
+html.phone{font-size:16px}
+html.phone body{height:auto;min-height:100vh;overflow:auto;padding-bottom:84px}
+html.phone .nav{position:sticky;top:0;background:var(--bg);padding:10px 14px;gap:8px;border-bottom:1px solid var(--line)}
+html.phone .logo{font-size:1.2rem;gap:.35rem}html.phone .logo .mk{width:2rem;height:1.85rem}
+html.phone .tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;background:#0b1c42;border-top:1px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+html.phone .tab{text-align:center;padding:12px 4px;font-size:.9rem;min-height:48px}
+html.phone .navr{gap:6px}html.phone .lenb{padding:9px 12px;font-size:.85rem}html.phone .icon{width:42px;height:42px}
+html.phone .hero{height:auto;overflow:visible}
+html.phone .bd{position:static;display:block;width:100%;height:auto;aspect-ratio:16/9;opacity:1;background:var(--card)}
+html.phone .shade{display:none}
+html.phone .hc{position:static;width:auto;padding:14px 16px 4px}
+html.phone .hc h1{font-size:1.4rem}
+html.phone .acts .btn{min-height:46px}html.phone .acts .btn.pri{flex:1 1 100%;justify-content:center}
+html.phone .shelf{height:auto;padding:18px 16px}
+html.phone .row{flex-direction:column;overflow:visible;padding:0;gap:14px}
+html.phone .card{flex:none;width:100%;display:grid;grid-template-columns:42% minmax(0,1fr);column-gap:12px;align-items:start}
+html.phone .card .p{grid-row:span 2}html.phone .card .t{margin-top:0;font-size:.95rem}html.phone .card .c{font-size:.8rem;white-space:normal}
+html.phone .card.on .p{box-shadow:0 0 0 2px var(--acc)}
+html.phone .btn:focus,html.phone .chip:focus,html.phone .tab:focus,html.phone .icon:focus,html.phone .lenb:focus,html.phone input:focus{box-shadow:none;transform:none}
+html.phone .card:focus{transform:none}html.phone .card:focus .p{box-shadow:none}html.phone .card.on:focus .p{box-shadow:0 0 0 2px var(--acc)}
+html.phone input:focus{border-color:var(--acc)}
+html.phone .panel{padding:22px 18px 40px}html.phone .panel h1{font-size:1.55rem}html.phone .panel h1 .mk{width:2.2rem;height:2rem}
+html.phone .lenrow{flex-wrap:wrap;gap:.5rem}html.phone .lenrow span{width:100%}
+html.phone .chip{min-height:44px}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="nav">
+    <div class="logo"><svg class="mk" viewBox="20 14 148 134" aria-hidden="true"><rect x="26" y="40" width="112" height="84" rx="16" fill="#16306B" stroke="#EEF3FF" stroke-width="6"/><path d="M66 124 58 142M98 124l8 18" stroke="#EEF3FF" stroke-width="6" stroke-linecap="round"/><path d="M44 64 58 102 71 80 84 102 98 64" stroke="#FFD23F" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M105 70 124 82 105 94Z" fill="#EEF3FF"/><path d="M146 20C148 32 150 34 162 36 150 38 148 40 146 52 144 40 142 38 130 36 142 34 144 32 146 20Z" fill="#FFD23F"/></svg><span>Worth<b>watch</b></span></div>
+    <div class="tabs" id="tabs" role="tablist"></div>
+    <div class="navr">
+      <button class="lenb" id="lenb"></button>
+      <button class="icon" id="refresh" aria-label="New picks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
+      <button class="icon" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button>
+    </div>
+  </header>
+  <section class="hero">
+    <img class="bd" id="bd" alt="">
+    <div class="shade"></div>
+    <div class="hc" id="hc"></div>
+  </section>
+  <section class="shelf">
+    <h2 id="rowTitle"></h2>
+    <div class="row" id="row"></div>
+  </section>
+</div>
+
+<style>
+/* full-screen panels: onboarding + settings */
+.panel{position:fixed;inset:0;z-index:10;background:var(--bg);display:none;overflow:auto;padding:6vh 8vw 8vh}
+.panel.open{display:block}
+.panel h1{font-size:2.2rem;font-weight:800;margin:0 0 .4rem}
+.panel h1 b{color:var(--acc)}
+.lead{color:var(--mute);font-size:1.05rem;margin:0 0 1.6rem;max-width:44rem}
+.steps{display:flex;gap:.4rem;margin-bottom:1.4rem}.steps i{width:2.4rem;height:.3rem;border-radius:9px;background:#ffffff26}.steps i.on{background:var(--acc)}
+.chips{display:flex;flex-wrap:wrap;gap:.55rem}
+.chip{border-radius:99px;padding:.55rem 1.05rem;background:#ffffff14;font-weight:600;transition:transform .15s;display:inline-flex;gap:.4rem;align-items:center}
+.chip[aria-pressed=true]{background:var(--acc);color:#141000}
+.chip[aria-pressed=true]::before{content:"✓";font-weight:800}
+input[type=text],input[type=password]{width:100%;max-width:40rem;background:#ffffff12;border:2px solid #ffffff22;border-radius:.8rem;padding:.75rem 1rem;font-size:1rem}
+.foot{display:flex;gap:.8rem;margin-top:2rem}
+.sec{padding:1.3rem 0;border-top:1px solid var(--line)}
+.sec h3{margin:0 0 .3rem;font-size:1.1rem}.sec p{margin:0 0 .8rem;color:var(--mute);font-size:.9rem;max-width:46rem}
+.lenrow{display:flex;align-items:center;gap:1rem;margin:.5rem 0}.lenrow span{width:9rem;font-weight:600}
+.about{color:var(--mute);font-size:.85rem}
+.about a{color:var(--ink)}
+</style>
+<div class="panel" id="onb"></div>
+<div class="panel" id="set"></div>
+<div class="panel" id="spon"></div>
+
+<script type="module">
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const A=window.Android||null;
+const CFG=window.ZAP_CONFIG||{};
+const DEMO=location.hash==='#demo';
+const call=(f,d='')=>{try{return A&&A[f]?A[f]():d}catch(e){return d}};
+
+/* ================= options ================= */
+const LANGS=[['en','English'],['fr','Français'],['ar','العربية'],['es','Español'],['pt','Português'],['it','Italiano'],['de','Deutsch'],['nl','Nederlands'],['tr','Türkçe'],['ru','Русский'],['hi','हिन्दी'],['id','Bahasa Indonesia']];
+const REGIONS={en:['US','GB','CA'],fr:['FR','BE','CA'],ar:['DZ','MA','EG','SA'],es:['ES','MX','AR'],pt:['BR','PT'],it:['IT'],de:['DE','AT'],nl:['NL','BE'],tr:['TR'],ru:['RU'],hi:['IN'],id:['ID']};
+const CATS=[
+ {id:'comedy',yt:23,en:'Comedy',fr:'Humour',q:{en:['funny sketch','stand up comedy'],fr:['sketch drôle','humour stand up'],ar:['سكاتش مضحك','كوميديا'],es:['sketch de humor','comedia stand up'],pt:['esquete de comédia','humor stand up'],it:['sketch comico','stand up comedy italiano'],de:['lustiger Sketch','Comedy Stand-up'],nl:['grappige sketch','cabaret'],tr:['komik skeç','stand up gösterisi'],ru:['смешной скетч','стендап'],hi:['कॉमेडी स्केच','स्टैंड अप कॉमेडी'],id:['sketsa lucu','stand up comedy indonesia']}},
+ {id:'docs',yt:27,en:'Docs & true stories',fr:'Docs & histoires vraies',q:{en:['mini documentary','true story documentary'],fr:['documentaire histoire vraie','mini documentaire'],ar:['وثائقي قصة حقيقية','فيلم وثائقي'],es:['documental historia real','mini documental'],pt:['documentário história real','minidocumentário'],it:['documentario storia vera'],de:['Dokumentation wahre Geschichte','Doku'],nl:['documentaire waargebeurd verhaal'],tr:['belgesel gerçek hikaye'],ru:['документальный фильм реальная история'],hi:['डॉक्यूमेंट्री सच्ची कहानी'],id:['dokumenter kisah nyata']}},
+ {id:'science',yt:28,en:'Science & tech',fr:'Science & tech',q:{en:['science explained','engineering explained'],fr:['vulgarisation scientifique','science expliquée'],ar:['شرح علمي مبسط','كيف يعمل'],es:['ciencia explicada','divulgación científica'],pt:['ciência explicada','como funciona'],it:['scienza spiegata','divulgazione scientifica'],de:['Wissenschaft erklärt','wie funktioniert'],nl:['wetenschap uitgelegd'],tr:['bilim anlatımı','nasıl çalışır'],ru:['наука простым языком','как это работает'],hi:['विज्ञान समझाया','कैसे काम करता है'],id:['sains dijelaskan','bagaimana cara kerja']}},
+ {id:'travel',yt:19,en:'Travel',fr:'Voyage',q:{en:['travel vlog','walking tour 4k'],fr:['vlog voyage','visite à pied'],ar:['فلوق سفر','جولة سياحية'],es:['vlog de viaje'],pt:['vlog de viagem'],it:['vlog di viaggio'],de:['Reise Vlog'],nl:['reisvlog'],tr:['gezi vlog'],ru:['влог путешествие'],hi:['ट्रैवल व्लॉग'],id:['vlog perjalanan']}},
+ {id:'food',yt:26,en:'Food & cooking',fr:'Cuisine & street food',q:{en:['street food tour','easy recipe'],fr:['street food','recette facile'],ar:['أكل الشارع','وصفة سهلة'],es:['comida callejera','receta fácil'],pt:['comida de rua','receita fácil'],it:['street food','ricetta facile'],de:['Streetfood','einfaches Rezept'],nl:['streetfood','makkelijk recept'],tr:['sokak lezzetleri','kolay tarif'],ru:['уличная еда','простой рецепт'],hi:['स्ट्रीट फूड','आसान रेसिपी'],id:['kuliner jalanan','resep mudah']}},
+ {id:'gaming',yt:20,en:'Gaming',fr:'Jeux vidéo',q:{en:['gaming funny moments','video game story explained'],fr:['gaming moments drôles','histoire jeu vidéo'],ar:['قيمنق','لحظات مضحكة ألعاب'],es:['momentos divertidos videojuegos'],pt:['momentos engraçados games'],it:['momenti divertenti videogiochi'],de:['Gaming lustige Momente'],nl:['gaming grappige momenten'],tr:['oyun komik anlar'],ru:['смешные моменты игры'],hi:['गेमिंग फनी मोमेंट्स'],id:['momen lucu game']}},
+ {id:'music',yt:10,en:'Music',fr:'Musique',q:{en:['live acoustic session','music documentary'],fr:['session acoustique live','documentaire musique'],ar:['جلسة موسيقية','عزف حي'],es:['sesión acústica en vivo'],pt:['sessão acústica ao vivo'],it:['sessione acustica live'],de:['Akustik Session live'],nl:['akoestische sessie live'],tr:['akustik canlı performans'],ru:['акустический концерт'],hi:['लाइव संगीत'],id:['sesi akustik live']}},
+ {id:'sports',yt:17,en:'Sports',fr:'Sport',q:{en:['best sports moments','football story'],fr:['meilleurs moments sport','histoire football'],ar:['أجمل لحظات رياضية','كرة القدم'],es:['mejores momentos deportivos'],pt:['melhores momentos esporte'],it:['migliori momenti sport'],de:['beste Sportmomente'],nl:['beste sportmomenten'],tr:['en iyi spor anları'],ru:['лучшие моменты спорта'],hi:['खेल के बेहतरीन पल'],id:['momen terbaik olahraga']}},
+ {id:'nature',yt:15,en:'Nature & animals',fr:'Nature & animaux',q:{en:['wildlife documentary','cute animals'],fr:['documentaire animalier','animaux mignons'],ar:['وثائقي الحياة البرية','حيوانات لطيفة'],es:['documental de animales'],pt:['documentário vida selvagem'],it:['documentario animali'],de:['Tierdoku','süße Tiere'],nl:['natuurdocumentaire'],tr:['yaban hayatı belgeseli'],ru:['документальный о животных'],hi:['वन्यजीव डॉक्यूमेंट्री'],id:['dokumenter satwa liar']}},
+ {id:'diy',yt:26,en:'DIY & restoration',fr:'Bricolage & restauration',q:{en:['restoration video','satisfying build'],fr:['restauration objet','fabrication bricolage'],ar:['ترميم','صناعة يدوية'],es:['restauración','hazlo tú mismo'],pt:['restauração','faça você mesmo'],it:['restauro','fai da te'],de:['Restaurierung','Heimwerken'],nl:['restauratie','zelf maken'],tr:['restorasyon','kendin yap'],ru:['реставрация','своими руками'],hi:['रेस्टोरेशन','DIY'],id:['restorasi','kerajinan DIY']}}
+];
+const SLEEPQ={en:['calm documentary for sleep','relaxing nature film'],fr:['documentaire calme','film nature relaxant'],ar:['وثائقي هادئ'],es:['documental tranquilo para dormir'],pt:['documentário calmo para dormir'],it:['documentario rilassante'],de:['ruhige Doku zum Einschlafen'],nl:['rustige documentaire'],tr:['sakin belgesel'],ru:['спокойный документальный фильм'],hi:['शांत डॉक्यूमेंट्री'],id:['dokumenter tenang']};
+const MODES=[{id:'eat',w:{comedy:3,food:3,travel:2,gaming:2,science:2,sports:2}},{id:'sleep',w:{docs:3,nature:3,travel:3,science:2,music:2,comedy:1,gaming:1,sports:1}},{id:'surprise',w:{}}];
+const LENS=[10,20,30,45,60,90];
+const LOUD=/horror|scary|scream|creepy|terrif|nightmare|disturbing|horreur|effrayant|terror|miedo|paura|gruselig|korku|ужас|страшн|डरावन|seram|horor|رعب|!!!/i;
+
+/* ================= UI text (EN / FR) ================= */
+const T={
+ en:{spon:'Want your video on Worthwatch?',sponP:'Creators and brands can ask to have a video recommended to Worthwatch viewers. Send a request and we\'ll get back to you.',sponBtn:'Send a sponsorship request',fName:'Your name or brand',fContact:'Email or WhatsApp number',fVideo:'YouTube link of your video',fMsg:'Message (optional)',send:'Send request',sent:'Thanks! Your request was sent. We\'ll contact you soon.',sendErr:'Couldn\'t send. Check the internet and try again.',need:'Please fill in your name, contact and video link.',waitS:'You already sent a request recently. Please try again later.',close:'Close',eat:'Eating',sleep:'Before sleep',surprise:'Surprise me',upto:'Up to',min:'min',play:'Play',loved:'Loved it',nope:'Not for me',picksFor:'Picks for',newfind:'New find for you',fromFav:'From your channels',fromLoved:'A channel you loved',sponsored:'Sponsored',adnote:'This is a paid promotion, shown by Worthwatch.',views:'views',likes:'likes',loading:'Finding good stuff…',none:'Nothing new fits. Try a longer length or more interests.',offline:'Can\'t reach YouTube. Check the internet and try again.',quota:'Worthwatch hit today\'s YouTube limit. Showing what it already had.',retry:'Try again',
+  welcome:'Welcome to', w1:'Which languages do you watch in?',w1s:'Pick as many as you like.',w2:'What do you enjoy?',w2s:'Pick at least two. You can change this any time in Settings.',w3:'Any channels you love?',w3s:'Optional. Type names or @handles separated by commas. Worthwatch mixes them in.',next:'Next',back:'Back',start:'Start watching',skip:'Skip',
+  settings:'Settings',sLang:'Video languages',sCats:'Interests',sFav:'Favourite channels',sFavP:'Names or @handles, separated by commas.',sLen:'Default length per mood',sPrefs:'How picks are chosen',calm:'Calm videos only before sleep',recent:'Prefer recent videos',disc:'Discovery',d0:'Mostly my channels',d1:'Balanced',d2:'Surprise me with new channels',sUi:'App language',sKey:'Own YouTube API key (advanced)',sKeyP:'Optional. Leave empty to use Worthwatch\'s shared key.',reset:'Reset what Worthwatch learned',redo:'Run setup again',save:'Save and close',about:'About',aboutT:'Worthwatch uses YouTube API Services. By using it you agree to the YouTube Terms of Service. Your choices are stored only on this device.',noST:'SmartTube not found: videos open in another player.',okST:'Videos open in SmartTube.',version:'Version'},
+ fr:{spon:'Ta vidéo sur Worthwatch ?',sponP:'Créateurs et marques peuvent demander à faire recommander une vidéo aux spectateurs de Worthwatch. Envoie une demande, on te recontacte.',sponBtn:'Envoyer une demande de sponsoring',fName:'Ton nom ou ta marque',fContact:'Email ou numéro WhatsApp',fVideo:'Lien YouTube de ta vidéo',fMsg:'Message (facultatif)',send:'Envoyer la demande',sent:'Merci ! Ta demande est envoyée. On te recontacte vite.',sendErr:'Envoi impossible. Vérifie Internet et réessaie.',need:'Remplis ton nom, ton contact et le lien de la vidéo.',waitS:'Tu as déjà envoyé une demande récemment. Réessaie plus tard.',close:'Fermer',eat:'En mangeant',sleep:'Avant de dormir',surprise:'Surprends-moi',upto:'Jusqu\'à',min:'min',play:'Lire',loved:'J\'ai adoré',nope:'Pas pour moi',picksFor:'Sélection',newfind:'Nouvelle découverte',fromFav:'De tes chaînes',fromLoved:'Une chaîne que tu as aimée',sponsored:'Sponsorisé',adnote:'Ceci est une publicité payante, affichée par Worthwatch.',views:'vues',likes:'j\'aime',loading:'Je cherche des pépites…',none:'Rien de nouveau ne correspond. Essaie une durée plus longue ou plus de centres d\'intérêt.',offline:'Impossible de joindre YouTube. Vérifie Internet et réessaie.',quota:'Limite YouTube du jour atteinte. Voici ce que Worthwatch avait déjà.',retry:'Réessayer',
+  welcome:'Bienvenue sur', w1:'Dans quelles langues tu regardes ?',w1s:'Choisis-en autant que tu veux.',w2:'Qu\'est-ce que tu aimes ?',w2s:'Choisis-en au moins deux. Modifiable à tout moment dans les Réglages.',w3:'Des chaînes que tu adores ?',w3s:'Facultatif. Tape des noms ou @handles séparés par des virgules.',next:'Suivant',back:'Retour',start:'C\'est parti',skip:'Passer',
+  settings:'Réglages',sLang:'Langues des vidéos',sCats:'Centres d\'intérêt',sFav:'Chaînes préférées',sFavP:'Noms ou @handles, séparés par des virgules.',sLen:'Durée par défaut selon le moment',sPrefs:'Comment les vidéos sont choisies',calm:'Vidéos calmes seulement avant de dormir',recent:'Préférer les vidéos récentes',disc:'Découverte',d0:'Surtout mes chaînes',d1:'Équilibré',d2:'Fais-moi découvrir',sUi:'Langue de l\'app',sKey:'Clé API YouTube perso (avancé)',sKeyP:'Facultatif. Laisse vide pour utiliser la clé partagée de Worthwatch.',reset:'Effacer ce que Worthwatch a appris',redo:'Refaire la configuration',save:'Enregistrer et fermer',about:'À propos',aboutT:'Worthwatch utilise les services API de YouTube. En l\'utilisant, tu acceptes les conditions d\'utilisation de YouTube. Tes choix restent sur cet appareil.',noST:'SmartTube introuvable : les vidéos s\'ouvrent dans un autre lecteur.',okST:'Les vidéos s\'ouvrent dans SmartTube.',version:'Version'}
+};
+
+/* ================= state ================= */
+const KEY='worthwatch.v2';
+const nav2=(navigator.language||'en').slice(0,2).toLowerCase();
+let S={setup:false,ui:nav2==='fr'?'fr':'en',mode:'eat',lens:{eat:20,sleep:45,surprise:30},langs:[LANGS.some(l=>l[0]===nav2)?nav2:'en'],cats:[],favs:'',calm:true,recent:true,disc:1,key:'',chan:{},loved:[],disVids:[],disCh:{},shown:[],pool:null,promoSeen:{}};
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const t=k=>(T[S.ui]||T.en)[k]||T.en[k]||k;
+const catName=c=>c[S.ui]||c.en;
+const ytKey=()=>(S.key||'').trim()||call('apiKey')||CFG.youtubeApiKey||'';
+
+/* ================= Firebase (shared cache + sponsored videos) ================= */
+const FBV='https://www.gstatic.com/firebasejs/10.14.1/';
+const fbP=(async()=>{
+  const c=CFG.firebase;if(!c||!c.apiKey||DEMO)return null;
+  try{
+    const [app,auth,fs]=await Promise.all([import(FBV+'firebase-app.js'),import(FBV+'firebase-auth.js'),import(FBV+'firebase-firestore.js')]);
+    const a=app.initializeApp(c);const au=auth.getAuth(a);
+    const ready=au.currentUser?Promise.resolve():auth.signInAnonymously(au).catch(()=>{});
+    return {db:fs.getFirestore(a),fs,ready};
+  }catch(e){return null}
+})();
+async function cached(key,ttl,fetcher){
+  const f=await fbP;let stale=null;
+  if(f){try{const s=await f.fs.getDoc(f.fs.doc(f.db,'cache',key));if(s.exists()){const d=s.data(),at=d.at&&d.at.toMillis?d.at.toMillis():0;if(Date.now()-at<ttl)return d.ids;stale=d.ids}}catch(e){}}
+  try{
+    const ids=(await fetcher()).filter(Boolean).slice(0,50);
+    if(f&&ids.length)f.ready.then(()=>f.fs.setDoc(f.fs.doc(f.db,'cache',key),{ids,at:f.fs.serverTimestamp()})).catch(()=>{});
+    return ids;
+  }catch(e){if(stale)return stale;throw e}
+}
+let promoCache=null;
+async function loadPromos(){
+  if(DEMO)return [{_id:'p1',videoId:'demoAd',title:'Discover the new season of Algiers Street Kitchen',channel:'Street Kitchen',dur:540,views:0,langs:[],priority:3,label:''}];
+  if(promoCache&&Date.now()-promoCache.at<30*60e3)return promoCache.items;
+  const f=await fbP;if(!f)return [];
+  try{const s=await f.fs.getDocs(f.fs.query(f.fs.collection(f.db,'promos'),f.fs.where('active','==',true)));
+    const items=s.docs.map(d=>Object.assign({_id:d.id},d.data()));promoCache={at:Date.now(),items};return items}catch(e){return []}
+}
+function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function pickPromo(list){
+  const d=today(),now=Date.now();
+  const ok=list.filter(p=>p.videoId&&(!p.start||p.start<=d)&&(!p.end||p.end>=d)&&(!p.langs||!p.langs.length||p.langs.some(l=>S.langs.includes(l)))&&!(S.promoSeen[p._id]>now-20*3600e3));
+  if(!ok.length)return null;
+  let tot=ok.reduce((a,p)=>a+(+p.priority||1),0),r=Math.random()*tot;
+  for(const p of ok){r-=(+p.priority||1);if(r<=0)return p}return ok[0];
+}
+
+/* ================= YouTube Data API ================= */
+class ApiErr extends Error{}
+async function api(path,params){
+  const u=new URL('https://www.googleapis.com/youtube/v3/'+path);
+  u.searchParams.set('key',ytKey());
+  for(const k in params)if(params[k]!=null&&params[k]!=='')u.searchParams.set(k,params[k]);
+  const r=await fetch(u);const j=await r.json().catch(()=>({}));
+  if(!r.ok){const er=j.error||{},e=new ApiErr(er.message||('HTTP '+r.status));e.reason=(er.errors&&er.errors[0]&&er.errors[0].reason)||'';throw e}
+  return j;
+}
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+function wpick(items,w){let tot=items.reduce((a,x)=>a+w(x),0),r=Math.random()*tot;for(const x of items){r-=w(x);if(r<=0)return x}return items[items.length-1]}
+const iso=d=>{const m=/P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(d||'');return m?(+(m[1]||0))*86400+(+(m[2]||0))*3600+(+(m[3]||0))*60+(+(m[4]||0)):0};
+const favNames=()=>S.favs.split(/[,\n]/).map(s=>s.trim()).filter(Boolean).slice(0,8);
+
+async function resolveChannel(name){
+  const low=name.toLowerCase();if(S.chan[low])return S.chan[low];
+  let it=null;
+  try{
+    const j=/^UC[\w-]{22}$/.test(name)?await api('channels',{part:'snippet,contentDetails',id:name}):await api('channels',{part:'snippet,contentDetails',forHandle:'@'+name.replace(/^@/,'').replace(/\s+/g,'')});
+    it=j.items&&j.items[0];
+    if(!it){const s=await api('search',{part:'snippet',type:'channel',q:name,maxResults:1});const cid=s.items&&s.items[0]&&s.items[0].id.channelId;
+      if(cid){const j2=await api('channels',{part:'snippet,contentDetails',id:cid});it=j2.items&&j2.items[0]}}
+  }catch(e){return null}
+  if(!it)return null;
+  const c={id:it.id,title:it.snippet.title,up:it.contentDetails.relatedPlaylists.uploads};S.chan[low]=c;save();return c;
+}
+const uploads=pl=>cached('u_'+pl,12*3600e3,()=>api('playlistItems',{part:'contentDetails',playlistId:pl,maxResults:50}).then(j=>(j.items||[]).map(i=>i.contentDetails.videoId)));
+const popular=(region,cat)=>cached('p_'+region+'_'+cat,6*3600e3,()=>api('videos',{part:'id',chart:'mostPopular',regionCode:region,videoCategoryId:cat,maxResults:50}).then(j=>(j.items||[]).map(i=>i.id)));
+function searchIds(lang,cat,qi,dur){
+  const q=(cat==='sleep'?SLEEPQ[lang]:CATS.find(c=>c.id===cat).q[lang])||[];const text=q[qi%Math.max(q.length,1)];if(!text)return Promise.resolve([]);
+  return cached(['s',lang,cat,qi,dur].join('_'),72*3600e3,()=>api('search',{part:'id',type:'video',q:text,maxResults:50,videoDuration:dur,relevanceLanguage:lang,regionCode:REGIONS[lang][0],safeSearch:'moderate'}).then(j=>(j.items||[]).map(i=>i.id.videoId)));
+}
+async function details(seeds){
+  const by=new Map();for(const s of seeds)if(s.id&&!by.has(s.id))by.set(s.id,s);
+  const ids=[...by.keys()],out=[];
+  for(let i=0;i<ids.length;i+=50){
+    const j=await api('videos',{part:'snippet,contentDetails,statistics',id:ids.slice(i,i+50).join(','),maxResults:50});
+    for(const v of j.items||[]){const sn=v.snippet||{},st=v.statistics||{},sd=by.get(v.id)||{};
+      if(sn.liveBroadcastContent&&sn.liveBroadcastContent!=='none')continue;
+      out.push({id:v.id,t:sn.title||'',ch:sn.channelTitle||'',cid:sn.channelId||'',dur:iso(v.contentDetails&&v.contentDetails.duration),views:+(st.viewCount||0),likes:st.likeCount!=null?+st.likeCount:null,pub:sn.publishedAt||'',lang:(sn.defaultAudioLanguage||sn.defaultLanguage||'').slice(0,2),src:sd.src||'pop'})}
+  }
+  return out;
+}
+async function gather(){
+  const mode=MODES.find(m=>m.id===S.mode),langs=S.langs.length?S.langs:['en'];
+  const cats=(S.cats.length?S.cats:CATS.map(c=>c.id));
+  const pickCat=()=>wpick(cats,c=>mode.w[c]||(S.mode==='surprise'?2:1));
+  const dur=(S.lens[S.mode]||20)<=20?'medium':rnd(['medium','long']);
+  const jobs=[],seeds=[];let quotaHit=false;
+  const add=(p,src,n)=>jobs.push(p.then(ids=>{for(const id of ids.slice(0,n||50))seeds.push({id,src})}).catch(e=>{if(e.reason==='quotaExceeded'||e.reason==='dailyLimitExceeded')quotaHit=true}));
+  // 1. your channels + channels you loved
+  const favs=(await Promise.all(favNames().map(resolveChannel))).filter(Boolean);
+  favs.slice(0,6).forEach(c=>add(uploads(c.up),'fav',25));
+  const lov={};S.loved.forEach(x=>lov[x.cid]=(lov[x.cid]||0)+1);
+  Object.keys(lov).filter(cid=>!favs.some(f=>f.id===cid)).sort((a,b)=>lov[b]-lov[a]).slice(0,3).forEach(cid=>add(uploads('UU'+cid.slice(2)),'loved',20));
+  // 2. what's popular in your languages and interests
+  for(let i=0;i<2;i++){const l=rnd(langs),c=CATS.find(x=>x.id===pickCat());add(popular(rnd(REGIONS[l]),c.yt),'pop')}
+  // 3. searches (shared cache, so most of these cost nothing)
+  const sl=rnd(langs);
+  if(S.mode==='sleep'&&S.calm)add(searchIds(sl,'sleep',Math.floor(Math.random()*2),dur),'search');
+  const c1=pickCat(),c2=pickCat();
+  add(searchIds(rnd(langs),c1,Math.floor(Math.random()*2),dur),'search');
+  if(c2!==c1)add(searchIds(rnd(langs),c2,Math.floor(Math.random()*2),dur),'search');
+  await Promise.all(jobs);
+  if(!seeds.length){const e=new ApiErr('empty');e.reason=quotaHit?'quotaExceeded':'empty';throw e}
+  const items=await details(seeds);
+  return {items,quotaHit};
+}
+
+/* ================= ranking ================= */
+function rank(pool){
+  const shown=new Set(S.shown),dis=new Set(S.disVids),max=(S.lens[S.mode]||20)*60+30;
+  const favIds=new Set(favNames().map(n=>S.chan[n.toLowerCase()]).filter(Boolean).map(c=>c.id));
+  const lov={};S.loved.forEach(x=>lov[x.cid]=(lov[x.cid]||0)+1);
+  const favBoost=[.5,.35,.18][S.disc],favMax=[4,3,2][S.disc],jit=[.15,.22,.35][S.disc];
+  const ok=pool.filter(v=>!shown.has(v.id)&&!dis.has(v.id)&&v.dur>=120&&v.dur<=max&&!/#shorts?\b/i.test(v.t)&&(!v.lang||S.langs.includes(v.lang)||v.src!=='pop'));
+  for(const v of ok){
+    const ratio=v.likes!=null&&v.views>0?v.likes/v.views:.035;
+    let s=.5*Math.min(Math.log10(v.views+10)/7,1)+.5*Math.min(ratio/.045,1.15);
+    if(favIds.has(v.cid))s+=favBoost;
+    s+=Math.min((lov[v.cid]||0)*.2,.45)-(S.disCh[v.cid]?.8:0);
+    if(S.mode==='sleep'&&S.calm&&LOUD.test(v.t))s-=.7;
+    if(S.mode==='eat'&&v.dur>25*60)s-=.15;
+    if(S.recent&&Date.now()-Date.parse(v.pub)<180*864e5)s+=.1;
+    v.s=s+Math.random()*jit;
+  }
+  ok.sort((a,b)=>b.s-a.s);
+  const out=[],per=new Set();let fn=0;
+  for(const v of ok){if(out.length>=10)break;if(per.has(v.cid))continue;if(favIds.has(v.cid)){if(fn>=favMax)continue;fn++}per.add(v.cid);
+    v.why=favIds.has(v.cid)?'fromFav':lov[v.cid]?'fromLoved':'newfind';out.push(v)}
+  return out;
+}
+const poolKey=()=>[S.mode,S.calm,S.langs.join(),S.cats.join(),S.favs].join('#');
+
+/* ================= rendering ================= */
+const fdur=s=>{const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')};
+const fnum=n=>n>=1e9?(n/1e9).toFixed(1)+'B':n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e3?Math.round(n/1e3)+'K':String(n);
+const thumb=(id,q)=>'https://i.ytimg.com/vi/'+encodeURIComponent(id)+'/'+q+'.jpg';
+const ICON={play:'<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>',up:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',down:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M6.5 17.5l11-11"/></svg>'};
+let picks=[],cur=0,busy=false;
+
+function renderNav(){
+  $('tabs').innerHTML=MODES.map(m=>`<button class="tab" role="tab" data-m="${m.id}" aria-selected="${m.id===S.mode}">${esc(t(m.id))}</button>`).join('');
+  $('lenb').textContent=t('upto')+' '+S.lens[S.mode]+' '+t('min');
+  $('rowTitle').textContent=t('picksFor')+' · '+t(S.mode);
+}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b||b.dataset.m===S.mode)return;S.mode=b.dataset.m;save();renderNav();$('tabs').querySelector(`[data-m="${S.mode}"]`).focus();find()});
+$('lenb').onclick=()=>{const i=LENS.indexOf(S.lens[S.mode]);S.lens[S.mode]=LENS[(i+1)%LENS.length];save();renderNav();find()};
+$('refresh').onclick=()=>find(true);
+
+function msg(k){const m=$('msg');if(m)m.textContent=k?t(k):''}
+function renderHero(){
+  const v=picks[cur];
+  if(!v){$('bd').classList.remove('on');return}
+  const bd=$('bd');bd.classList.remove('on');bd.onload=()=>bd.classList.add('on');
+  bd.onerror=()=>{if(!bd.dataset.f){bd.dataset.f=1;bd.src=thumb(v.id,'hqdefault')}else bd.removeAttribute('src')};bd.dataset.f='';bd.src=thumb(v.id,'maxresdefault');
+  const ad=!!v.promo,lv=S.loved.some(x=>x.id===v.id),dv=S.disVids.includes(v.id);
+  $('hc').innerHTML=`<div class="eyebrow">${ad?`<span class="adtag">${esc(v.label||t('sponsored'))}</span>`:esc(t(v.why))}</div>
+   <h1>${esc(v.t)}</h1>
+   <div class="meta"><b>${esc(v.ch)}</b><span>${fdur(v.dur)}</span>${v.views?`<span>${fnum(v.views)} ${t('views')}</span>`:''}${v.likes!=null&&v.views?`<span>${Math.round(v.likes/v.views*1000)/10}% ${t('likes')}</span>`:''}</div>
+   ${ad?`<p class="adnote">${esc(t('adnote'))}</p>`:''}
+   <div class="acts"><button class="btn pri" id="play">${ICON.play}${esc(t('play'))}</button>${ad?'':`<button class="btn" data-a="up" aria-pressed="${lv}">${ICON.up}${esc(t('loved'))}</button><button class="btn" data-a="down" aria-pressed="${dv}">${ICON.down}${esc(t('nope'))}</button>`}</div>
+   <div class="msg" id="msg"></div>`;
+}
+function renderRow(loading){
+  if(loading){$('row').innerHTML=Array.from({length:7},()=>'<div class="card sk"><div class="p"></div></div>').join('');return}
+  $('row').innerHTML=picks.map((v,i)=>`<button class="card" data-i="${i}"><div class="p"><img src="${thumb(v.id,'mqdefault')}" alt="" onerror="this.remove()">${v.promo?`<span class="adtag">${esc(v.label||t('sponsored'))}</span>`:''}<i>${fdur(v.dur)}</i></div><div class="t">${esc(v.t)}</div><div class="c">${esc(v.ch)}</div></button>`).join('');
+}
+function select(i){if(!picks.length)return;cur=i;renderHero();$('row').querySelectorAll('.card').forEach((c,k)=>c.classList.toggle('on',k===i))}
+const isPhone=()=>document.documentElement.classList.contains('phone');
+function play(v){
+  if(!v)return;
+  if(!v.promo){S.shown=[v.id,...S.shown.filter(x=>x!==v.id)].slice(0,600);save()}
+  if(A&&A.open)A.open(v.id);else window.open('https://www.youtube.com/watch?v='+encodeURIComponent(v.id),'_blank');
+}
+$('row').addEventListener('focusin',e=>{const c=e.target.closest('.card');if(c)select(+c.dataset.i)});
+$('row').addEventListener('click',e=>{const c=e.target.closest('.card');if(!c)return;select(+c.dataset.i);if(isPhone())window.scrollTo({top:0,behavior:'smooth'});else play(picks[cur])});
+$('hc').addEventListener('click',e=>{
+  if(e.target.closest('#play'))return play(picks[cur]);
+  const b=e.target.closest('[data-a]');if(!b)return;
+  const v=picks[cur],a=b.dataset.a,was=b.getAttribute('aria-pressed')==='true';
+  S.loved=S.loved.filter(x=>x.id!==v.id);S.disVids=S.disVids.filter(x=>x!==v.id);
+  if(a==='up'&&!was){S.loved.unshift({id:v.id,cid:v.cid,ch:v.ch});delete S.disCh[v.cid];S.pool=null}
+  if(a==='down'&&!was){S.disVids.unshift(v.id);S.disCh[v.cid]=1}
+  S.loved=S.loved.slice(0,300);S.disVids=S.disVids.slice(0,500);save();renderHero();
+  const nb=$('hc').querySelector(`[data-a="${a}"]`);if(nb)nb.focus();
+});
+
+async function find(force){
+  if(busy)return;busy=true;
+  picks=[];renderRow(true);$('hc').innerHTML=`<div class="eyebrow">${esc(t(S.mode))}</div><h1>${esc(t('loading'))}</h1><div class="msg" id="msg"></div>`;$('bd').classList.remove('on');
+  let note='';
+  try{
+    const key=poolKey();let pool=null;
+    if(!force&&S.pool&&S.pool.key===key&&Date.now()-S.pool.at<3*3600e3&&rank(S.pool.items).length>=8)pool=S.pool.items;
+    if(!pool){
+      const r=DEMO?{items:demo(),quotaHit:false}:await gather();
+      pool=r.items;if(r.quotaHit)note='quota';
+      S.pool={key,at:Date.now(),items:pool.slice(0,400)};save();
+    }
+    picks=rank(pool);
+    const promo=pickPromo(await loadPromos());
+    if(promo&&picks.length){picks.splice(Math.min(2,picks.length),0,{promo:true,id:promo.videoId,t:promo.title||'',ch:promo.channel||'',dur:+promo.dur||0,views:+promo.views||0,likes:null,label:promo.label||'',pid:promo._id});S.promoSeen[promo._id]=Date.now()}
+    S.shown=[...picks.filter(v=>!v.promo).map(v=>v.id),...S.shown].slice(0,600);save();
+    cur=0;renderRow();select(0);
+    if(!picks.length){$('hc').innerHTML=`<h1>${esc(t('none'))}</h1><div class="msg" id="msg"></div>`}
+    else{renderHero();const p=$('play');if(p&&!document.querySelector('.panel.open'))p.focus()}
+    msg(note);
+  }catch(e){
+    renderRow();$('hc').innerHTML=`<h1>${esc(t(e.reason==='quotaExceeded'?'quota':'offline'))}</h1><div class="acts"><button class="btn pri" id="retry">${esc(t('retry'))}</button></div>`;
+    const r=$('retry');if(r){r.onclick=()=>find(true);r.focus()}
+  }finally{busy=false}
+}
+
+/* ================= onboarding ================= */
+let step=0;
+function chipList(items,isOn,attr){return `<div class="chips">${items.map(([v,l])=>`<button class="chip" data-${attr}="${esc(v)}" aria-pressed="${isOn(v)}">${esc(l)}</button>`).join('')}</div>`}
+function toggle(arr,v){const i=arr.indexOf(v);if(i>=0)arr.splice(i,1);else arr.push(v)}
+function renderOnb(){
+  const o=$('onb');o.classList.add('open');
+  const dots=`<div class="steps">${[0,1,2].map(i=>`<i class="${i<=step?'on':''}"></i>`).join('')}</div>`;
+  let body='';
+  if(step===0)body=`<h1>${esc(t('welcome'))} <svg class="mk" viewBox="20 14 148 134" aria-hidden="true"><rect x="26" y="40" width="112" height="84" rx="16" fill="#16306B" stroke="#EEF3FF" stroke-width="6"/><path d="M66 124 58 142M98 124l8 18" stroke="#EEF3FF" stroke-width="6" stroke-linecap="round"/><path d="M44 64 58 102 71 80 84 102 98 64" stroke="#FFD23F" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M105 70 124 82 105 94Z" fill="#EEF3FF"/><path d="M146 20C148 32 150 34 162 36 150 38 148 40 146 52 144 40 142 38 130 36 142 34 144 32 146 20Z" fill="#FFD23F"/></svg>Worth<b>watch</b></h1><p class="lead">${esc(t('w1'))} ${esc(t('w1s'))}</p>${chipList(LANGS,v=>S.langs.includes(v),'l')}`;
+  if(step===1)body=`<h1>${esc(t('w2'))}</h1><p class="lead">${esc(t('w2s'))}</p>${chipList(CATS.map(c=>[c.id,catName(c)]),v=>S.cats.includes(v),'c')}`;
+  if(step===2)body=`<h1>${esc(t('w3'))}</h1><p class="lead">${esc(t('w3s'))}</p><input type="text" id="onbFav" value="${esc(S.favs)}" placeholder="@channel, another channel">`;
+  const can=step===0?S.langs.length>0:step===1?S.cats.length>=2:true;
+  o.innerHTML=dots+body+`<div class="foot">${step?`<button class="btn" id="ob">${esc(t('back'))}</button>`:''}<button class="btn pri" id="on" ${can?'':'disabled style="opacity:.4"'}>${esc(t(step===2?'start':'next'))}</button>${step===2?`<button class="btn" id="os">${esc(t('skip'))}</button>`:''}</div>`;
+}
+$('onb').addEventListener('click',e=>{
+  const ch=e.target.closest('.chip');
+  if(ch){if(ch.dataset.l)toggle(S.langs,ch.dataset.l);if(ch.dataset.c)toggle(S.cats,ch.dataset.c);save();const sel=ch.dataset.l?`[data-l="${ch.dataset.l}"]`:`[data-c="${ch.dataset.c}"]`;renderOnb();$('onb').querySelector(sel).focus();return}
+  const id=e.target.closest('button')&&e.target.closest('button').id;
+  if(id==='ob'){step--;renderOnb();$('on').focus()}
+  if(id==='on'||id==='os'){
+    if(step<2){step++;renderOnb();const f=$('onb').querySelector('.chip,input');(f||$('on')).focus();return}
+    if(id==='on')S.favs=$('onbFav').value;S.setup=true;S.pool=null;save();$('onb').classList.remove('open');renderNav();find();
+  }
+});
+
+/* ================= settings ================= */
+function renderSet(){
+  const st=call('smartTube'),ver=call('version');
+  $('set').innerHTML=`<h1>${esc(t('settings'))}</h1>
+  <div class="sec"><h3>${esc(t('sLang'))}</h3>${chipList(LANGS,v=>S.langs.includes(v),'l')}</div>
+  <div class="sec"><h3>${esc(t('sCats'))}</h3>${chipList(CATS.map(c=>[c.id,catName(c)]),v=>S.cats.includes(v),'c')}</div>
+  <div class="sec"><h3>${esc(t('sFav'))}</h3><p>${esc(t('sFavP'))}</p><input type="text" id="sFav" value="${esc(S.favs)}"></div>
+  <div class="sec"><h3>${esc(t('sLen'))}</h3>${MODES.map(m=>`<div class="lenrow"><span>${esc(t(m.id))}</span>${chipList(LENS.map(l=>[m.id+':'+l,l+' '+t('min')]),v=>v===m.id+':'+S.lens[m.id],'len')}</div>`).join('')}</div>
+  <div class="sec"><h3>${esc(t('sPrefs'))}</h3>${chipList([['calm',t('calm')],['recent',t('recent')]],v=>!!S[v],'tg')}
+    <p style="margin-top:1rem">${esc(t('disc'))}</p>${chipList([['0',t('d0')],['1',t('d1')],['2',t('d2')]],v=>+v===S.disc,'disc')}</div>
+  <div class="sec"><h3>${esc(t('sUi'))}</h3>${chipList([['en','English'],['fr','Français']],v=>v===S.ui,'ui')}</div>
+  <div class="sec"><h3>${esc(t('sKey'))}</h3><p>${esc(t('sKeyP'))}</p><input type="text" id="sKey" value="${esc(S.key)}" autocomplete="off" spellcheck="false"></div>
+  <div class="sec"><h3>${esc(t('spon'))}</h3><p>${esc(t('sponP'))}</p><button class="btn pri" id="sSpon">${esc(t('sponBtn'))}</button></div>
+  <div class="sec"><div class="chips"><button class="btn" id="sReset">${esc(t('reset'))}</button><button class="btn" id="sRedo">${esc(t('redo'))}</button></div></div>
+  <div class="sec about"><h3>${esc(t('about'))}</h3><p>${esc(t('aboutT'))} <a href="https://www.youtube.com/t/terms">YouTube Terms</a> · <a href="https://policies.google.com/privacy">Google Privacy Policy</a></p>
+    <p>${esc(st?t('okST'):t('noST'))}</p><button class="btn" id="sVer">${esc(t('version'))} ${esc(ver||'web')}</button></div>
+  <div class="foot"><button class="btn pri" id="sSave">${esc(t('save'))}</button></div>`;
+}
+let verTaps=0;
+function openSet(){renderSet();$('set').classList.add('open');$('set').scrollTop=0;$('sSave').focus({preventScroll:true});$('set').querySelector('.chip').focus()}
+function closeSet(){const f=$('sFav'),k=$('sKey');if(f)S.favs=f.value;if(k)S.key=k.value.trim();save();$('set').classList.remove('open');renderNav();find();}
+$('gear').onclick=openSet;
+$('set').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;let sel=null;
+  if(d.l){toggle(S.langs,d.l);if(!S.langs.length)S.langs.push(d.l);sel=`[data-l="${d.l}"]`}
+  else if(d.c){toggle(S.cats,d.c);sel=`[data-c="${d.c}"]`}
+  else if(d.len){const [m,l]=d.len.split(':');S.lens[m]=+l;sel=`[data-len="${d.len}"]`}
+  else if(d.tg){S[d.tg]=!S[d.tg];sel=`[data-tg="${d.tg}"]`}
+  else if(d.disc){S.disc=+d.disc;sel=`[data-disc="${d.disc}"]`}
+  else if(d.ui){S.ui=d.ui;sel=`[data-ui="${d.ui}"]`}
+  else if(b.id==='sReset'){S.loved=[];S.disVids=[];S.disCh={};S.shown=[];S.pool=null;sel='#sReset'}
+  else if(b.id==='sRedo'){S.setup=false;save();$('set').classList.remove('open');step=0;renderOnb();$('onb').querySelector('.chip').focus();return}
+  else if(b.id==='sSpon'){const f=$('sFav'),k=$('sKey');if(f)S.favs=f.value;if(k)S.key=k.value.trim();save();openSpon();return}
+  else if(b.id==='sVer'){if(++verTaps>=7){verTaps=0;location.href='admin.html'}return}
+  else if(b.id==='sSave'){closeSet();return}
+  if(sel){const f=$('sFav'),k=$('sKey');if(f)S.favs=f.value;if(k)S.key=k.value.trim();save();const y=$('set').scrollTop;renderSet();$('set').scrollTop=y;const n=$('set').querySelector(sel);if(n)n.focus({preventScroll:true})}
+});
+window.onBack=()=>{
+  if($('spon').classList.contains('open')){closeSpon();return true}
+  if($('set').classList.contains('open')){closeSet();return true}
+  if($('onb').classList.contains('open')&&step>0){step--;renderOnb();$('on').focus();return true}
+  return false;
+};
+
+/* ================= sponsorship requests ================= */
+function openSpon(){
+  $('set').classList.remove('open');
+  $('spon').innerHTML=`<h1>${esc(t('spon'))}</h1><p class="lead">${esc(t('sponP'))}</p>
+   <div class="sec"><h3>${esc(t('fName'))}</h3><input type="text" id="rqName" maxlength="80"></div>
+   <div class="sec"><h3>${esc(t('fContact'))}</h3><input type="text" id="rqContact" maxlength="120"></div>
+   <div class="sec"><h3>${esc(t('fVideo'))}</h3><input type="text" id="rqVideo" maxlength="200" placeholder="https://www.youtube.com/watch?v=…"></div>
+   <div class="sec"><h3>${esc(t('fMsg'))}</h3><input type="text" id="rqMsg" maxlength="500"></div>
+   <div class="foot"><button class="btn pri" id="rqSend">${esc(t('send'))}</button><button class="btn" id="rqClose">${esc(t('close'))}</button></div>
+   <p class="lead" id="rqMsgOut" style="margin-top:1rem"></p>`;
+  $('spon').classList.add('open');$('spon').scrollTop=0;$('rqName').focus();
+  $('rqClose').onclick=closeSpon;$('rqSend').onclick=sendSpon;
+}
+function closeSpon(){$('spon').classList.remove('open');openSet()}
+async function sendSpon(){
+  const out=$('rqMsgOut'),v=id=>$(id).value.trim();
+  const d={name:v('rqName'),contact:v('rqContact'),video:v('rqVideo'),message:v('rqMsg')};
+  if(!d.name||!d.contact||!d.video){out.textContent=t('need');return}
+  if(S.lastReq&&Date.now()-S.lastReq<3600e3){out.textContent=t('waitS');return}
+  out.textContent='…';
+  try{
+    const f=await fbP;if(!f)throw new Error('no firebase');await f.ready;
+    await f.fs.addDoc(f.fs.collection(f.db,'requests'),Object.assign(d,{lang:S.ui,status:'new',createdAt:f.fs.serverTimestamp()}));
+    S.lastReq=Date.now();save();
+    $('spon').querySelectorAll('input').forEach(i=>i.value='');out.textContent=t('sent');$('rqClose').focus();
+  }catch(e){out.textContent=t('sendErr')}
+}
+
+/* ================= D-pad navigation ================= */
+function focusables(){
+  const root=document.querySelector('.panel.open')||$('app');
+  return [...root.querySelectorAll('button:not([disabled]),input,a[href]')].filter(e=>e.offsetParent!==null||e.closest('.panel.open'));
+}
+document.addEventListener('keydown',e=>{
+  const D={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+  if(!D)return;
+  const a=document.activeElement;
+  if(a&&a.tagName==='INPUT'&&D[0]!==0&&a.value)return;
+  e.preventDefault();
+  const list=focusables();if(!list.length)return;
+  if(!a||!list.includes(a)){list[0].focus();return}
+  const r=a.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let best=null,bs=1e9;
+  for(const el of list){if(el===a)continue;const q=el.getBoundingClientRect(),dx=q.left+q.width/2-cx,dy=q.top+q.height/2-cy;
+    const main=D[0]?dx*D[0]:dy*D[1];if(main<=2)continue;const s=main+(D[0]?Math.abs(dy)*3:Math.abs(dx)*.6);if(s<bs){bs=s;best=el}}
+  if(best){best.focus({preventScroll:true});best.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'})}
+});
+
+/* ================= demo data (layout preview: index.html#demo) ================= */
+function demo(){
+  const x=[['The Day the Internet Stood Still','Story Lab'],['I Tried Every Street Food in Algiers','Wander Bites'],['How a Jet Engine Actually Works','Gear Theory'],['The Funniest Office Sketch Ever Made','Desk Comedy'],['Building a Cabin in the Snow','Quiet Hands'],['The Game That Broke Speedrunning','Pixel Tales'],['Night Train Across Norway','Slow Rails'],['Why Cats Knock Things Over','Paws Lab'],['Restoring a Rusty 1950s Toolbox','Second Life'],['Lisbon in One Perfect Day','City Wander']];
+  return x.map((a,i)=>({id:'demo'+i,t:a[0],ch:a[1],cid:'c'+i,dur:300+i*97,views:180000*(i+2),likes:9000*(i+2),pub:'2026-09-01',lang:'',src:'pop'}));
+}
+
+/* ================= start ================= */
+renderNav();
+if(!S.setup){if(!S.cats.length)S.cats=['comedy','docs','science','food'];renderOnb();$('onb').querySelector('.chip').focus()}
+else find();
+</script>
+</body>
+</html>

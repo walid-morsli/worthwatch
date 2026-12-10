@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Worthwatch icon: TV screen with a W, a play button and a sparkle -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp" android:height="96dp"
+    android:viewportWidth="170" android:viewportHeight="170">
+    <path android:fillColor="#06112A" android:pathData="M36,0 h98 a36,36 0 0 1 36,36 v98 a36,36 0 0 1 -36,36 h-98 a36,36 0 0 1 -36,-36 v-98 a36,36 0 0 1 36,-36 z" />
+    <path android:fillColor="#16306B" android:strokeColor="#EEF3FF" android:strokeWidth="6" android:pathData="M42,40 h80 a16,16 0 0 1 16,16 v52 a16,16 0 0 1 -16,16 h-80 a16,16 0 0 1 -16,-16 v-52 a16,16 0 0 1 16,-16 z" />
+    <path android:strokeColor="#EEF3FF" android:strokeWidth="6" android:strokeLineCap="round" android:fillColor="#00000000" android:pathData="M66,124 L58,142 M98,124 L106,142" />
+    <path android:strokeColor="#FFD23F" android:strokeWidth="9" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000" android:pathData="M44,64 L58,102 L71,80 L84,102 L98,64" />
+    <path android:fillColor="#EEF3FF" android:pathData="M105,70 L124,82 L105,94 Z" />
+    <path android:fillColor="#FFD23F" android:pathData="M146,20 C148,32 150,34 162,36 C150,38 148,40 146,52 C144,40 142,38 130,36 C142,34 144,32 146,20 Z" />
+</vector>

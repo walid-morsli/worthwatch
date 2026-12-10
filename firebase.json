@@ -1,0 +1,9 @@
+{
+  "firestore": {
+    "rules": "firestore.rules"
+  },
+  "hosting": {
+    "public": "app/src/main/assets",
+    "ignore": ["firebase.json", "**/.*"]
+  }
+}

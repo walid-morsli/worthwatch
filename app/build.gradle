@@ -1,0 +1,58 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Build number: GitHub Actions run number, so every new build installs as an update.
+def runNo = (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
+// YouTube Data API key: from the GitHub secret YT_API_KEY, or from local.properties / -PYT_API_KEY=...
+def localProps = new Properties()
+def lp = rootProject.file('local.properties')
+if (lp.exists()) { lp.withInputStream { localProps.load(it) } }
+def ytKey = System.getenv('YT_API_KEY') ?: (project.findProperty('YT_API_KEY') ?: (localProps.getProperty('YT_API_KEY') ?: ''))
+
+android {
+    namespace 'com.walid.worthwatch'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.walid.worthwatch'
+        minSdk 21
+        targetSdk 35
+        versionCode runNo
+        versionName "1.0." + runNo
+        buildConfigField 'String', 'YT_API_KEY', "\"${ytKey}\""
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    // One fixed key, so a new APK always installs over the old one.
+    signingConfigs {
+        release {
+            storeFile file('worthwatch.keystore')
+            storePassword 'worthwatch-pass'
+            keyAlias 'worthwatch'
+            keyPassword 'worthwatch-pass'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+        debug {
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.12.1'
+}

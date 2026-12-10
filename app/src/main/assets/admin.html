@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Worthwatch admin</title>
+<meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="config.js"></script>
+<style>
+:root{--bg:#06112a;--bg2:#0b1c42;--card:#132a5c;--ink:#eef3ff;--mute:#9fb0d6;--acc:#ffd23f;--ad:#ff6b5e;--line:#ffffff1f}
+*{box-sizing:border-box;min-width:0}
+html{font-size:clamp(14px,1.3vw,32px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.45 Lexend,"Segoe UI",Roboto,sans-serif;padding:4vh 5vw 8vh}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0}
+:focus{outline:none}
+h1{font-size:2rem;font-weight:800;margin:0}h1 b{color:var(--acc)}
+h2{font-size:1.2rem;margin:0 0 .8rem}
+.top{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin-bottom:1.6rem}
+.top .sp{margin-left:auto;display:flex;gap:.6rem}
+.btn{display:inline-flex;align-items:center;gap:.5rem;border-radius:.7rem;padding:.65rem 1.1rem;font-weight:600;background:#ffffff1a;min-height:44px}
+.btn.pri{background:var(--acc);color:#141000;font-weight:800}
+.btn.warn{background:#ff6b5e33;color:#ffb3ab}
+.btn:focus,.chip:focus,input:focus{box-shadow:0 0 0 .2rem #fff}
+.box{background:var(--bg2);border:1px solid var(--line);border-radius:1rem;padding:1.4rem;margin-bottom:1.4rem;max-width:70rem}
+label{display:block;font-weight:600;font-size:.9rem;margin:.9rem 0 .35rem}
+input[type=text],input[type=email],input[type=password],input[type=date]{width:100%;max-width:36rem;background:#ffffff12;border:2px solid #ffffff22;border-radius:.7rem;padding:.65rem .9rem;font-size:1rem;color-scheme:dark}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 2rem}
+@media(max-width:700px){.grid{grid-template-columns:minmax(0,1fr)}}
+.chips{display:flex;flex-wrap:wrap;gap:.45rem}
+.chip{border-radius:99px;padding:.45rem .9rem;background:#ffffff14;font-weight:600;min-height:40px}
+.chip[aria-pressed=true]{background:var(--acc);color:#141000}
+.note{color:var(--mute);font-size:.88rem;margin:.4rem 0 0}
+.err{color:#ffb3ab}.ok{color:#9be7a8}
+.prev{display:flex;gap:1rem;align-items:center;margin-top:1rem}
+.prev img{width:12rem;aspect-ratio:16/9;object-fit:cover;border-radius:.6rem;background:var(--card)}
+.adtag{background:var(--ad);color:#fff;font-weight:800;font-size:.72rem;letter-spacing:.04em;border-radius:.3rem;padding:.12rem .45rem}
+.list{display:grid;gap:.7rem}
+.item{display:grid;grid-template-columns:9rem minmax(0,1fr) auto;gap:1rem;align-items:center;background:var(--card);border-radius:.8rem;padding:.7rem}
+.item img{width:9rem;aspect-ratio:16/9;object-fit:cover;border-radius:.5rem;background:#0006}
+.item .t{font-weight:600}.item .m{color:var(--mute);font-size:.82rem}
+.item .b{display:flex;gap:.4rem;flex-wrap:wrap;justify-content:flex-end}
+.off{opacity:.55}
+@media(max-width:700px){.item{grid-template-columns:minmax(0,1fr)}.item img{width:100%}.item .b{justify-content:flex-start}}
+.warnbox{border-color:#ff6b5e66}
+</style>
+</head>
+<body>
+<div class="top"><h1 style="display:flex;align-items:center;gap:.6rem"><svg style="width:2.6rem;height:2.4rem" viewBox="20 14 148 134" aria-hidden="true"><rect x="26" y="40" width="112" height="84" rx="16" fill="#16306B" stroke="#EEF3FF" stroke-width="6"/><path d="M66 124 58 142M98 124l8 18" stroke="#EEF3FF" stroke-width="6" stroke-linecap="round"/><path d="M44 64 58 102 71 80 84 102 98 64" stroke="#FFD23F" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M105 70 124 82 105 94Z" fill="#EEF3FF"/><path d="M146 20C148 32 150 34 162 36 150 38 148 40 146 52 144 40 142 38 130 36 142 34 144 32 146 20Z" fill="#FFD23F"/></svg>Worth<b>watch</b> admin</h1><div class="sp" id="topBtns"><button class="btn" id="backApp">Back to app</button></div></div>
+<div id="main"><div class="box">Loading…</div></div>
+
+<script type="module">
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const A=window.Android||null,CFG=window.ZAP_CONFIG||{};
+const LANGS=[['en','English'],['fr','Français'],['ar','العربية'],['es','Español'],['pt','Português'],['it','Italiano'],['de','Deutsch'],['nl','Nederlands'],['tr','Türkçe'],['ru','Русский'],['hi','हिन्दी'],['id','Indonesia']];
+const ytKey=()=>{let k='';try{k=A&&A.apiKey?A.apiKey():''}catch(e){}return k||CFG.youtubeApiKey||localStorage.getItem('worthwatch.adminYtKey')||''};
+const iso=d=>{const m=/P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(d||'');return m?(+(m[1]||0))*86400+(+(m[2]||0))*3600+(+(m[3]||0))*60+(+(m[4]||0)):0};
+const fdur=s=>{const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')};
+const thumb=id=>'https://i.ytimg.com/vi/'+encodeURIComponent(id)+'/mqdefault.jpg';
+function vidId(s){s=(s||'').trim();const m=s.match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([A-Za-z0-9_-]{11})/);if(m)return m[1];return /^[A-Za-z0-9_-]{11}$/.test(s)?s:''}
+
+$('backApp').onclick=()=>{location.href='index.html'};
+window.onBack=()=>{location.href='index.html';return true};
+
+const c=CFG.firebase;
+if(!c||!c.apiKey){$('main').innerHTML='<div class="box warnbox"><h2>Firebase is not set up yet</h2><p class="note">Fill in config.js with your Firebase web config (README, step 2), rebuild, then come back.</p></div>'}
+else start();
+
+async function start(){
+  const V='https://www.gstatic.com/firebasejs/10.14.1/';
+  const [app,auth,fs]=await Promise.all([import(V+'firebase-app.js'),import(V+'firebase-auth.js'),import(V+'firebase-firestore.js')]);
+  const a=app.initializeApp(c),au=auth.getAuth(a),db=fs.getFirestore(a);
+  let draft={langs:[],priority:3,label:'',start:'',end:''},info=null,delArm=null;
+
+  auth.onAuthStateChanged(au,u=>{if(u&&!u.isAnonymous)dash(u);else login()});
+
+  function login(err){
+    $('topBtns').innerHTML='<button class="btn" id="backApp">Back to app</button>';$('backApp').onclick=()=>{location.href='index.html'};
+    $('main').innerHTML=`<div class="box" style="max-width:34rem"><h2>Sign in</h2>
+      <label for="em">Email</label><input type="email" id="em" autocomplete="username">
+      <label for="pw">Password</label><input type="password" id="pw" autocomplete="current-password">
+      <div style="margin-top:1.2rem"><button class="btn pri" id="go">Sign in</button></div>
+      <p class="note ${err?'err':''}" id="lm">${esc(err||'Only the owner can use this page.')}</p></div>`;
+    $('em').focus();
+    const go=()=>{$('lm').textContent='Signing in…';auth.signInWithEmailAndPassword(au,$('em').value.trim(),$('pw').value).catch(()=>login('Wrong email or password.'))};
+    $('go').onclick=go;$('pw').onkeydown=e=>{if(e.key==='Enter')go()};
+  }
+
+  function dash(u){
+    $('topBtns').innerHTML='<button class="btn" id="backApp">Back to app</button><button class="btn" id="out">Sign out</button>';
+    $('backApp').onclick=()=>{location.href='index.html'};$('out').onclick=()=>auth.signOut(au);
+    $('main').innerHTML=`
+    <div class="box"><h2>Add a sponsored video</h2>
+      <p class="note">It appears as one extra card (3rd position) in users' picks, with a red "Sponsored" label and a line saying it's a paid promotion. Each viewer sees the same promo at most once every 20 hours.</p>
+      <label for="url">YouTube link or video ID</label><input type="text" id="url" placeholder="https://www.youtube.com/watch?v=…">
+      ${ytKey()?'':`<label for="yk">YouTube API key (needed to read the video's title)</label><input type="text" id="yk" placeholder="AIza…">`}
+      <div style="margin-top:.8rem"><button class="btn" id="fetch">Load video</button></div>
+      <div id="pv"></div>
+      <div class="grid">
+        <div><label>Show to viewers who watch in</label><div class="chips" id="pl"></div><p class="note">Nothing selected = everyone.</p></div>
+        <div><label>How often, compared with other promos</label><div class="chips" id="pp"></div>
+          <label for="lab">Label text (optional)</label><input type="text" id="lab" placeholder="Sponsored" maxlength="24"></div>
+        <div><label for="sd">Start date (optional)</label><input type="date" id="sd"></div>
+        <div><label for="ed">End date (optional)</label><input type="date" id="ed"></div>
+      </div>
+      <div style="margin-top:1.3rem"><button class="btn pri" id="saveP">Publish</button></div>
+      <p class="note" id="sm"></p>
+    </div>
+    <div class="box"><h2>Sponsorship requests <span class="note" id="rqCount"></span></h2><div class="list" id="reqs"><p class="note">Loading…</p></div></div>
+    <div class="box"><h2>Your sponsored videos</h2><div class="list" id="list"><p class="note">Loading…</p></div></div>
+    <div class="box"><h2>Account</h2><p class="note">Signed in as ${esc(u.email||'')}. Your UID (put it in firestore.rules if publishing fails):</p><p style="font-family:monospace;overflow-wrap:anywhere">${esc(u.uid)}</p></div>`;
+    renderDraft();loadList();loadReqs();
+    $('url').focus();
+    $('fetch').onclick=fetchInfo;$('url').onkeydown=e=>{if(e.key==='Enter')fetchInfo()};
+    $('saveP').onclick=publish;
+    if(!window._lc){window._lc=1;$('main').addEventListener('click',onListClick);$('main').addEventListener('click',onReqClick)}
+  }
+
+  function renderDraft(){
+    $('pl').innerHTML=LANGS.map(([v,l])=>`<button class="chip" data-pl="${v}" aria-pressed="${draft.langs.includes(v)}">${esc(l)}</button>`).join('');
+    $('pp').innerHTML=[[1,'Rarely'],[3,'Normal'],[5,'Often']].map(([v,l])=>`<button class="chip" data-pp="${v}" aria-pressed="${draft.priority===v}">${l}</button>`).join('');
+  }
+  document.addEventListener('click',e=>{
+    const b=e.target.closest('[data-pl],[data-pp]');if(!b)return;
+    if(b.dataset.pl){const i=draft.langs.indexOf(b.dataset.pl);if(i>=0)draft.langs.splice(i,1);else draft.langs.push(b.dataset.pl)}
+    if(b.dataset.pp)draft.priority=+b.dataset.pp;
+    const sel=b.dataset.pl?`[data-pl="${b.dataset.pl}"]`:`[data-pp="${b.dataset.pp}"]`;renderDraft();document.querySelector(sel).focus();
+  });
+
+  async function fetchInfo(){
+    const id=vidId($('url').value);info=null;
+    if(!id){$('pv').innerHTML='<p class="note err">That doesn\'t look like a YouTube link or video ID.</p>';return}
+    const yk=$('yk');if(yk&&yk.value.trim())localStorage.setItem('worthwatch.adminYtKey',yk.value.trim());
+    if(!ytKey()){info={videoId:id,title:'',channel:'',dur:0,views:0};$('pv').innerHTML=`<div class="prev"><img src="${thumb(id)}" alt=""><div><label for="mt">Title</label><input type="text" id="mt"><label for="mc">Channel</label><input type="text" id="mc"></div></div>`;return}
+    $('pv').innerHTML='<p class="note">Loading…</p>';
+    try{
+      const r=await fetch('https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,statistics&id='+id+'&key='+encodeURIComponent(ytKey()));const j=await r.json();
+      const v=j.items&&j.items[0];if(!v)throw new Error('not found');
+      info={videoId:id,title:v.snippet.title,channel:v.snippet.channelTitle,channelId:v.snippet.channelId,dur:iso(v.contentDetails.duration),views:+(v.statistics.viewCount||0)};
+      $('pv').innerHTML=`<div class="prev"><img src="${thumb(id)}" alt=""><div><span class="adtag">SPONSORED</span><div style="font-weight:600;margin-top:.3rem">${esc(info.title)}</div><div class="note">${esc(info.channel)} · ${fdur(info.dur)}</div></div></div>`;
+    }catch(e){$('pv').innerHTML='<p class="note err">Couldn\'t load that video. Check the link (and the API key).</p>'}
+  }
+
+  async function publish(){
+    if(!info){$('sm').className='note err';$('sm').textContent='Load a video first.';return}
+    const mt=$('mt'),mc=$('mc');if(mt){info.title=mt.value.trim();info.channel=mc.value.trim()}
+    if(!info.title){$('sm').className='note err';$('sm').textContent='The video needs a title.';return}
+    const sd=$('sd').value,ed=$('ed').value;
+    if(sd&&ed&&ed<sd){$('sm').className='note err';$('sm').textContent='The end date is before the start date.';return}
+    const doc=Object.assign({},info,{langs:draft.langs.slice(),priority:draft.priority,label:$('lab').value.trim(),start:sd,end:ed,active:true,createdAt:fs.serverTimestamp()});
+    $('sm').className='note';$('sm').textContent='Publishing…';
+    try{await fs.addDoc(fs.collection(db,'promos'),doc);$('sm').className='note ok';$('sm').textContent='Published. Users see it on their next round of picks (within 30 minutes).';
+      info=null;$('url').value='';$('pv').innerHTML='';$('lab').value='';$('sd').value='';$('ed').value='';draft={langs:[],priority:3};renderDraft();loadList()}
+    catch(e){$('sm').className='note err';$('sm').textContent='Not allowed. Put your UID (below) in firestore.rules and publish the rules.'}
+  }
+
+  async function loadList(){
+    try{
+      const s=await fs.getDocs(fs.query(fs.collection(db,'promos'),fs.orderBy('createdAt','desc')));
+      if(s.empty){$('list').innerHTML='<p class="note">No sponsored videos yet.</p>';return}
+      $('list').innerHTML=s.docs.map(d=>{const p=d.data(),langs=(p.langs&&p.langs.length)?p.langs.join(', ').toUpperCase():'All languages';
+        const when=(p.start||p.end)?` · ${p.start||'…'} → ${p.end||'…'}`:'';
+        return `<div class="item ${p.active?'':'off'}"><img src="${thumb(p.videoId)}" alt=""><div><div class="t">${esc(p.title)}</div><div class="m">${esc(p.channel)} · ${esc(langs)} · ${p.priority>=5?'Often':p.priority<=1?'Rarely':'Normal'}${esc(when)}${p.active?'':' · Paused'}</div></div>
+          <div class="b"><button class="btn" data-tog="${d.id}" data-on="${p.active?1:0}">${p.active?'Pause':'Resume'}</button><button class="btn warn" data-del="${d.id}">Delete</button></div></div>`}).join('');
+    }catch(e){$('list').innerHTML='<p class="note err">Couldn\'t load the list.</p>'}
+  }
+  async function onListClick(e){
+    const t=e.target.closest('[data-tog]'),d=e.target.closest('[data-del]');
+    if(t){try{await fs.updateDoc(fs.doc(db,'promos',t.dataset.tog),{active:t.dataset.on!=='1'});loadList()}catch(er){alertBox('Not allowed. Check firestore.rules.')}}
+    if(d){
+      if(delArm!==d.dataset.del){delArm=d.dataset.del;d.textContent='Press again to delete';return}
+      try{await fs.deleteDoc(fs.doc(db,'promos',d.dataset.del));delArm=null;loadList()}catch(er){alertBox('Not allowed. Check firestore.rules.')}
+    }
+  }
+  async function loadReqs(){
+    try{
+      const s=await fs.getDocs(fs.query(fs.collection(db,'requests'),fs.orderBy('createdAt','desc'),fs.limit(100)));
+      const n=s.docs.filter(d=>d.data().status==='new').length;$('rqCount').textContent=n?`· ${n} new`:'';
+      if(s.empty){$('reqs').innerHTML='<p class="note">No requests yet. People send them from Settings → "Want your video on Worthwatch?".</p>';return}
+      $('reqs').innerHTML=s.docs.map(d=>{const r=d.data(),vid=vidId(r.video),when=r.createdAt&&r.createdAt.toDate?r.createdAt.toDate().toLocaleString():'';
+        return `<div class="item ${r.status==='new'?'':'off'}">${vid?`<img src="${thumb(vid)}" alt="">`:'<div></div>'}<div><div class="t">${esc(r.name)} ${r.status==='new'?'<span class="adtag" style="background:var(--acc);color:#141000">NEW</span>':''}</div>
+          <div class="m">Contact: <b style="color:var(--ink)">${esc(r.contact)}</b> · ${esc(when)}</div><div class="m" style="overflow-wrap:anywhere">${esc(r.video)}</div>${r.message?`<div class="m">“${esc(r.message)}”</div>`:''}</div>
+          <div class="b">${vid?`<button class="btn" data-use="${esc(vid)}">Use this video</button>`:''}${r.status==='new'?`<button class="btn" data-done="${d.id}">Mark handled</button>`:''}<button class="btn warn" data-rdel="${d.id}">Delete</button></div></div>`}).join('');
+    }catch(e){$('reqs').innerHTML='<p class="note err">Couldn\'t load requests. Check firestore.rules (your UID).</p>'}
+  }
+  async function onReqClick(e){
+    const u=e.target.closest('[data-use]'),dn=e.target.closest('[data-done]'),dl=e.target.closest('[data-rdel]');
+    if(u){$('url').value='https://www.youtube.com/watch?v='+u.dataset.use;$('url').scrollIntoView({block:'center'});$('url').focus();fetchInfo()}
+    if(dn){try{await fs.updateDoc(fs.doc(db,'requests',dn.dataset.done),{status:'done'});loadReqs()}catch(er){}}
+    if(dl){if(delArm!==dl.dataset.rdel){delArm=dl.dataset.rdel;dl.textContent='Press again to delete';return}
+      try{await fs.deleteDoc(fs.doc(db,'requests',dl.dataset.rdel));delArm=null;loadReqs()}catch(er){}}
+  }
+  function alertBox(m){const sm=$('sm');if(sm){sm.className='note err';sm.textContent=m}}
+}
+
+/* D-pad navigation, same as the app */
+document.addEventListener('keydown',e=>{
+  const D={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!D)return;
+  const a=document.activeElement;if(a&&a.tagName==='INPUT'&&D[0]!==0&&a.value)return;
+  const list=[...document.querySelectorAll('button,input')].filter(x=>x.offsetParent!==null);if(!list.length)return;
+  e.preventDefault();
+  if(!a||!list.includes(a)){list[0].focus();return}
+  const r=a.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let best=null,bs=1e9;
+  for(const el of list){if(el===a)continue;const q=el.getBoundingClientRect(),dx=q.left+q.width/2-cx,dy=q.top+q.height/2-cy;
+    const main=D[0]?dx*D[0]:dy*D[1];if(main<=2)continue;const s=main+(D[0]?Math.abs(dy)*3:Math.abs(dx)*.6);if(s<bs){bs=s;best=el}}
+  if(best){best.focus({preventScroll:true});best.scrollIntoView({block:'nearest',behavior:'smooth'})}
+});
+</script>
+</body>
+</html>
